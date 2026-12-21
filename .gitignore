@@ -1,0 +1,36 @@
+build/
+**/build/
+*.uf2
+*.elf
+*.bin
+*.o
+*.a
+.DS_Store
+# the game data: not distributed
+gamedata/
+games/*/*/jfbuild/src/version-auto.c
+games/*/*/src/version-auto.c
+duke3d.cfg
+grpfiles.cache
+release/
+shots/
+*.wav
+*.zip
+*.dmo
+# editor settings with this machine's paths
+.vscode/
+__pycache__/
+*.pyc
+# AI tools' files: never part of this repository (.githooks/pre-commit refuses them too)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.cursor/
+.cursorrules
+.aider*
+.github/copilot*
+.mcp.json
+.windsurf*
+.clinerules

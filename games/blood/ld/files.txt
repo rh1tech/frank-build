@@ -1,0 +1,5 @@
+# from memmap_blood.ld by tools/split_memmap.py
+hot_text: *@LIB@:engine.c.o *@LIB@:a-c.c.o *@LIB@:emu8950.c.o *@LIB@:opl_frank.c.o *@LIB@:al_midi.c.o *@LIB@:midi.c.o *@LIB@:multivoc.c.o *@LIB@:mix.c.o *@LIB@:mixst.c.o *@LIB@:driver_frank.c.o *@LIB@:actor.cpp.o *@LIB@:sectorfx.cpp.o *@LIB@:gameutil.cpp.o *@LIB@:seq.cpp.o *@LIB@:fx.cpp.o
+hot_rodata: *@LIB@:emu8950.c.o
+data_in_sram: all
+stack_kb: 32

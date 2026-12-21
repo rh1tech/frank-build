@@ -1,0 +1,340 @@
+/* frank-build — the memory map: frank-sdk's ld/memmap_frank.ld (the SDK's
+ * memmap_default.ld plus PSRAM) with every game's library in overlays.
+ * tools/gen_memmap.py writes the build's script from this one: the @...@
+ * markers become each game's lists (games/<game>/ld/, taken from the game's
+ * own port: frank-duke3d's memmap_duke.ld, ...).
+ *
+ * Only one game runs, so the games share the memory:
+ *  - SRAM: the game block. Its start is the game's two 320x200 frame
+ *    buffers, then the game's code that runs from SRAM (the renderer, the
+ *    mixer, its hot functions), its small hot data and .bss. Every game's
+ *    is at that same address, loaded from the flash when it is started
+ *    (src/game_mem.c). Before a game, and over a paused one (put aside in
+ *    PSRAM), the block is the menus' 640x480 screen.
+ *  - PSRAM: after the firmware's own data, every game's data and .bss from
+ *    the same address, then the heap.
+ * Everything else of a game is in the flash, like the firmware's.
+ *
+ * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+MEMORY
+{
+    INCLUDE "pico_flash_region.ld"
+    RAM(rwx) : ORIGIN =  0x20000000, LENGTH = 492k
+    /* core 0's stack at the top of main SRAM: 20 KB, the last 256 bytes kept
+     * out of it (frank-sdk: murmulator-os2's start word); a game that wants
+     * more (Blood: 32 KB) has it below, free in its block (asserted) */
+    STACK_RAM(rw) : ORIGIN = 0x2007B000, LENGTH = 20k - 256
+    SCRATCH_X(rwx) : ORIGIN = 0x20080000, LENGTH = 4k
+    SCRATCH_Y(rwx) : ORIGIN = 0x20081000, LENGTH = 4k
+    PSRAM(rw) : ORIGIN = 0x11000000, LENGTH = 8M
+}
+
+ENTRY(_entry_point)
+
+SECTIONS
+{
+    .flash_begin : {
+        __flash_binary_start = .;
+    } > FLASH
+
+    .text : {
+        __logical_binary_start = .;
+        KEEP (*(.vectors))
+        KEEP (*(.binary_info_header))
+        __binary_info_header_end = .;
+        KEEP (*(.embedded_block))
+        __embedded_block_end = .;
+        KEEP (*(.reset))
+        *(.init)
+        *libgcc.a:cmse_nonsecure_call.o
+        /* the games' cold code in their SRAM files (loading, saving, the 2D
+         * map, start-up) stays in the flash */
+@FLASH_COLD@
+        /* libgcc's C++ unwinder: no exceptions here (-fno-exceptions), only
+         * pulled in by the C++ games' tables: not worth SRAM */
+        *libgcc.a:unwind-arm.o(.text*)
+        *libgcc.a:pr-support.o(.text*)
+        *libgcc.a:libunwind.o(.text*)
+        *sdio_rp2350.cpp.o(.text.rp2350_sdio_init)
+        *sd_sdio.c.o(.text.card_init .text.write_blocks)
+        /* in SRAM: libc's mem* routines, the microSD's SDIO driver (from the
+         * board's profile) and each game's SRAM files (the game block) */
+        *(EXCLUDE_FILE(*libgcc.a: *libc.a:*mem*.o *libg.a:*mem*.o *libm.a: *sdio_rp2350.cpp.o *sd_sdio.c.o @HOT_TEXT@) .text*)
+        *(.fini)
+        /* Pull all c'tors into .text */
+        *crtbegin.o(.ctors)
+        *crtbegin?.o(.ctors)
+        *(EXCLUDE_FILE(*crtend?.o *crtend.o) .ctors)
+        *(SORT(.ctors.*))
+        *(.ctors)
+        /* Followed by destructors */
+        *crtbegin.o(.dtors)
+        *crtbegin?.o(.dtors)
+        *(EXCLUDE_FILE(*crtend?.o *crtend.o) .dtors)
+        *(SORT(.dtors.*))
+        *(.dtors)
+
+        . = ALIGN(4);
+        /* preinit data */
+        PROVIDE_HIDDEN (__preinit_array_start = .);
+        KEEP(*(SORT(.preinit_array.*)))
+        KEEP(*(.preinit_array))
+        PROVIDE_HIDDEN (__preinit_array_end = .);
+
+        . = ALIGN(4);
+        /* init data: the firmware's; a game's constructors run when it is
+         * started (its own tables below), its memory loaded */
+        PROVIDE_HIDDEN (__init_array_start = .);
+        KEEP(EXCLUDE_FILE(@GAME_LIBS@) *(SORT(.init_array.*)))
+        KEEP(*(EXCLUDE_FILE(@GAME_LIBS@) .init_array))
+        PROVIDE_HIDDEN (__init_array_end = .);
+
+        . = ALIGN(4);
+        /* finit data */
+        PROVIDE_HIDDEN (__fini_array_start = .);
+        *(SORT(.fini_array.*))
+        *(.fini_array)
+        PROVIDE_HIDDEN (__fini_array_end = .);
+
+        *(.eh_frame*)
+        . = ALIGN(4);
+    } > FLASH
+
+@GAME_INIT@
+
+    .boot2 : {
+        __boot2_start__ = .;
+        *(.boot2)
+        __boot2_end__ = .;
+    } > FLASH
+
+    ASSERT(__boot2_end__ - __boot2_start__ <= 256,
+        "ERROR: Pico second stage bootloader must be no more than 256 bytes in size")
+
+    .rodata : {
+        *(EXCLUDE_FILE(*libgcc.a: *libc.a:*lib_a-mem*.o *libm.a: @HOT_RODATA@) .rodata*)
+        *(.srodata*)
+        . = ALIGN(4);
+        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.flashdata*)))
+        . = ALIGN(4);
+    } > FLASH
+
+    .ARM.extab :
+    {
+        *(.ARM.extab* .gnu.linkonce.armextab.*)
+    } > FLASH
+
+    __exidx_start = .;
+    .ARM.exidx :
+    {
+        *(.ARM.exidx* .gnu.linkonce.armexidx.*)
+    } > FLASH
+    __exidx_end = .;
+
+    /* Machine inspectable binary information */
+    . = ALIGN(4);
+    __binary_info_start = .;
+    .binary_info :
+    {
+        KEEP(*(.binary_info.keep.*))
+        *(.binary_info.*)
+    } > FLASH
+    __binary_info_end = .;
+    . = ALIGN(4);
+
+    .ram_vector_table (NOLOAD): {
+        *(.ram_vector_table)
+    } > RAM
+
+    .uninitialized_data (NOLOAD): {
+        . = ALIGN(4);
+        *(.uninitialized_data*)
+    } > RAM
+
+    .data : {
+        __data_start__ = .;
+        *(vtable)
+
+        *(EXCLUDE_FILE(@GAME_LIBS@) .time_critical*)
+
+        /* remaining .text and .rodata; i.e. stuff we exclude above because we want it in RAM */
+        *(EXCLUDE_FILE(@GAME_LIBS@) .text*)
+        . = ALIGN(4);
+        *(EXCLUDE_FILE(@GAME_LIBS@) .rodata*)
+        . = ALIGN(4);
+
+        *(EXCLUDE_FILE(@GAME_LIBS@ @UI_FILES@) .data*)
+        *(EXCLUDE_FILE(@GAME_LIBS@ @UI_FILES@) .sdata*)
+
+        . = ALIGN(4);
+        *(.after_data.*)
+        . = ALIGN(4);
+        /* preinit data */
+        PROVIDE_HIDDEN (__mutex_array_start = .);
+        KEEP(*(SORT(.mutex_array.*)))
+        KEEP(*(.mutex_array))
+        PROVIDE_HIDDEN (__mutex_array_end = .);
+
+        *(.jcr)
+        . = ALIGN(4);
+    } > RAM AT> FLASH
+
+    .tdata : {
+        . = ALIGN(4);
+		*(.tdata .tdata.* .gnu.linkonce.td.*)
+        /* All data end */
+        __tdata_end = .;
+    } > RAM AT> FLASH
+    PROVIDE(__data_end__ = .);
+
+    /* __etext is (for backwards compatibility) the name of the .data init source pointer (...) */
+    __etext = LOADADDR(.data);
+
+    .tbss (NOLOAD) : {
+        . = ALIGN(4);
+        __bss_start__ = .;
+        __tls_base = .;
+        *(.tbss .tbss.* .gnu.linkonce.tb.*)
+        *(.tcommon)
+
+        __tls_end = .;
+    } > RAM
+
+    .bss (NOLOAD) : {
+        . = ALIGN(4);
+        __tbss_end = .;
+
+        EXCLUDE_FILE(@GAME_LIBS@ @UI_FILES@) *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.bss*)))
+        *(EXCLUDE_FILE(@GAME_LIBS@) .sram_bss*) /* frank-sdk */
+        *(EXCLUDE_FILE(@GAME_LIBS@) COMMON)
+        PROVIDE(__global_pointer$ = . + 2K);
+        *(EXCLUDE_FILE(@GAME_LIBS@) .sbss*)
+        . = ALIGN(4);
+        __bss_end__ = .;
+    } > RAM
+
+    /* ============ the game block (SRAM) ============ */
+    .game_fb (NOLOAD) : {
+        . = ALIGN(8);
+        __game_block_start__ = .;
+        __game_fb__ = .;               /* src/display.c: the game's two frames */
+        . = . + 2 * 320 * 200;
+        . = ALIGN(8);
+        __game_area__ = .;
+    } > RAM
+
+@GAME_SRAM@
+
+    __game_block_end__ = @GAME_SRAM_END@;
+    /* the menus' screen: everything up to the stack */
+    __game_block_limit__ = ORIGIN(STACK_RAM);
+    ASSERT(__game_block_limit__ - __game_block_start__ >= 640 * 480 + 28 * 1024,
+        "frank-build: the game block is smaller than the menus' screen")
+
+    .heap __game_block_end__ (NOLOAD):
+    {
+        __end__ = .;
+        end = __end__;
+        KEEP(*(.heap*))
+    }
+    /* no SRAM heap (frank-sdk makes one from end to __HeapLimit): what is
+     * after the game is the menus' screen */
+    __HeapLimit = __end__;
+
+    /* ============ PSRAM ============ */
+    /* the firmware's own data (frank-sdk's constructor copies and zeroes
+     * these before main), then the games' (src/game_mem.c) */
+    .psram_data : {
+        . = ALIGN(8);
+        __psram_data_start__ = .;
+        *(EXCLUDE_FILE(@GAME_LIBS@) .psram_data*)
+        /* the menus' data: nothing of the scanout reads it */
+@UI_PSRAM_DATA@
+        . = ALIGN(8);
+        __psram_data_end__ = .;
+    } > PSRAM AT> FLASH
+    __psram_data_load__ = LOADADDR(.psram_data);
+
+    .psram_bss (NOLOAD) : {
+        . = ALIGN(8);
+        __psram_bss_start__ = .;
+        EXCLUDE_FILE(@GAME_LIBS@) *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.psram_bss*)))
+@UI_PSRAM_BSS@
+        . = ALIGN(8);
+        __psram_bss_end__ = .;
+        __psram_game_start__ = .;
+    } > PSRAM
+
+@GAME_PSRAM@
+
+    __psram_game_end__ = @GAME_PSRAM_END@;
+    .psram_heap __psram_game_end__ (NOLOAD) : {
+        . = ALIGN(4096);
+        __psram_heap_start__ = .;
+    }
+    __psram_heap_end__ = ORIGIN(PSRAM) + LENGTH(PSRAM);
+
+    /* Start and end symbols must be word-aligned */
+    .scratch_x : {
+        __scratch_x_start__ = .;
+        *(.scratch_x.hdmi_pal) /* frank-sdk: PIO HDMI's 4 KB-aligned palette table, the bank's start */
+        *(.scratch_x.*)
+        . = ALIGN(4);
+        __scratch_x_end__ = .;
+    } > SCRATCH_X AT > FLASH
+    __scratch_x_source__ = LOADADDR(.scratch_x);
+
+    .scratch_y : {
+        __scratch_y_start__ = .;
+        *(.scratch_y.hdmi_tab) /* frank-sdk: PIO HDMI's 4 KB-aligned table, the bank's start */
+        *(.scratch_y.*)
+        . = ALIGN(4);
+        __scratch_y_end__ = .;
+    } > SCRATCH_Y AT > FLASH
+    __scratch_y_source__ = LOADADDR(.scratch_y);
+
+    .stack1_dummy (NOLOAD):
+    {
+        *(.stack1*)
+    } > SCRATCH_X
+    .stack_dummy (NOLOAD):
+    {
+        . = . + LENGTH(STACK_RAM);
+    } > STACK_RAM
+
+    .flash_end : {
+        KEEP(*(.embedded_end_block*))
+        PROVIDE(__flash_binary_end = .);
+    } > FLASH =0xaa
+
+    /* stack limit is poorly named, but historically is maximum heap ptr */
+    __StackLimit = ORIGIN(STACK_RAM);
+    __StackOneTop = ORIGIN(SCRATCH_X) + LENGTH(SCRATCH_X);
+    __StackTop = ORIGIN(STACK_RAM) + LENGTH(STACK_RAM);
+    __StackOneBottom = __StackOneTop - SIZEOF(.stack1_dummy);
+    __StackBottom = ORIGIN(STACK_RAM);
+    PROVIDE(__stack = __StackTop);
+
+    /* picolibc and LLVM */
+    PROVIDE (__heap_start = __end__);
+    PROVIDE (__heap_end = __HeapLimit);
+    PROVIDE( __tls_align = MAX(ALIGNOF(.tdata), ALIGNOF(.tbss)) );
+    PROVIDE( __tls_size_align = (__tls_size + __tls_align - 1) & ~(__tls_align - 1));
+    PROVIDE( __arm32_tls_tcb_offset = MAX(8, __tls_align) );
+
+    /* llvm-libc */
+    PROVIDE (_end = __end__);
+    PROVIDE (__llvm_libc_heap_limit = __HeapLimit);
+
+    /* every game's block below the stack, with what more stack it takes */
+@GAME_ASSERTS@
+    /* frank-sdk */
+    PROVIDE(__frank_flash_reserve = LENGTH(FLASH));
+    ASSERT(__flash_binary_end <= ORIGIN(FLASH) + __frank_flash_reserve,
+        "frank-sdk: the firmware runs into the flash it reserved after itself (__frank_flash_reserve)")
+
+    ASSERT( __binary_info_header_end - __logical_binary_start <= 1024, "Binary info must be in first 1024 bytes of the binary")
+    ASSERT( __embedded_block_end - __logical_binary_start <= 4096, "Embedded block must be in first 4096 bytes of the binary")
+}
