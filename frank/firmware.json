@@ -16,23 +16,53 @@
   "text": {
     "en": {
       "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage and NAM in one firmware.",
-      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage and NAM in one firmware. Each game has its own folder on the SD card. You need the original game files."
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage and NAM in one firmware. Each game has its own folder on the SD card. You need the original game files.",
+      "highlights": [
+        "Finds the games on the SD card and shows them as a list.",
+        "Leave one game and start another without a restart.",
+        "HDMI, VGA or a TV, depending on the board.",
+        "USB keyboard, mouse or gamepad."
+      ]
     },
     "ru": {
       "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage и NAM в одной прошивке.",
-      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage и NAM в одной прошивке. У каждой игры своя папка на SD-карте. Нужны файлы оригинальных игр."
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage и NAM в одной прошивке. У каждой игры своя папка на SD-карте. Нужны файлы оригинальных игр.",
+      "highlights": [
+        "Находит игры на SD-карте и показывает их списком.",
+        "Из одной игры в другую — без перезагрузки.",
+        "HDMI, VGA или телевизор — смотря какая плата.",
+        "Клавиатура, мышь или геймпад USB."
+      ]
     },
     "uk": {
       "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM в одній прошивці.",
-      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM в одній прошивці. Кожна гра має свою теку на SD-картці. Потрібні файли оригінальних ігор."
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM в одній прошивці. Кожна гра має свою теку на SD-картці. Потрібні файли оригінальних ігор.",
+      "highlights": [
+        "Знаходить ігри на SD-картці й показує їх списком.",
+        "З однієї гри в іншу — без перезавантаження.",
+        "HDMI, VGA або телевізор — залежно від плати.",
+        "Клавіатура, миша або геймпад USB."
+      ]
     },
     "be": {
       "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM у адной прашыўцы.",
-      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM у адной прашыўцы. У кожнай гульні свая папка на SD-картцы. Патрэбны файлы арыгінальных гульняў."
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM у адной прашыўцы. У кожнай гульні свая папка на SD-картцы. Патрэбны файлы арыгінальных гульняў.",
+      "highlights": [
+        "Знаходзіць гульні на SD-картцы і паказвае іх спісам.",
+        "З адной гульні ў іншую — без перазагрузкі.",
+        "HDMI, VGA або тэлевізар — у залежнасці ад платы.",
+        "Клавіятура, мыш або геймпад USB."
+      ]
     },
     "de": {
       "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage und NAM in einer Firmware.",
-      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage und NAM in einer Firmware. Jedes Spiel hat seinen Ordner auf der SD-Karte. Du brauchst die originalen Spieldateien."
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage und NAM in einer Firmware. Jedes Spiel hat seinen Ordner auf der SD-Karte. Du brauchst die originalen Spieldateien.",
+      "highlights": [
+        "Findet die Spiele auf der SD-Karte und zeigt sie als Liste.",
+        "Von einem Spiel ins andere ohne Neustart.",
+        "HDMI, VGA oder Fernseher, je nach Platine.",
+        "Tastatur, Maus oder Gamepad über USB."
+      ]
     }
   },
   "screenshots": [
