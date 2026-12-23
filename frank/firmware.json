@@ -1,0 +1,59 @@
+{
+  "$schema": "https://raw.githubusercontent.com/rh1tech/frank-firmware/main/schema/firmware.schema.json",
+  "schema": 1,
+  "slug": "frank-build",
+  "name": "frank-build",
+  "category": "game",
+  "authors": [
+    "Mikhail Matveev",
+    "Ken Silverman"
+  ],
+  "psram": "optional",
+  "audio": [
+    "I2S",
+    "PWM"
+  ],
+  "text": {
+    "en": {
+      "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage and NAM in one firmware.",
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage and NAM in one firmware. Each game has its own folder on the SD card. You need the original game files."
+    },
+    "ru": {
+      "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage и NAM в одной прошивке.",
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage и NAM в одной прошивке. У каждой игры своя папка на SD-карте. Нужны файлы оригинальных игр."
+    },
+    "uk": {
+      "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM в одній прошивці.",
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM в одній прошивці. Кожна гра має свою теку на SD-картці. Потрібні файли оригінальних ігор."
+    },
+    "be": {
+      "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM у адной прашыўцы.",
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage і NAM у адной прашыўцы. У кожнай гульні свая папка на SD-картцы. Патрэбны файлы арыгінальных гульняў."
+    },
+    "de": {
+      "excerpt": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage und NAM in einer Firmware.",
+      "summary": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage und NAM in einer Firmware. Jedes Spiel hat seinen Ordner auf der SD-Karte. Du brauchst die originalen Spieldateien."
+    }
+  },
+  "screenshots": [
+    "screens/list.png",
+    "screens/duke3d.png",
+    "screens/blood.png",
+    "screens/sw.png"
+  ],
+  "entries": [
+    {
+      "id": "build",
+      "title": "Build Engine",
+      "description": "Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage and NAM in one firmware, each from its own folder on the card.",
+      "controls": "USB or PS/2 keyboard and mouse. F12: settings.",
+      "cover": "cover.png",
+      "coverCredit": {
+        "source": "`frank-build/screenshots/duke3d.png`",
+        "author": "Mikhail Matveev",
+        "licence": "the picture in it: the game's or system's owners, used for identification",
+        "notes": "the firmware's own screen; screenshot mode"
+      }
+    }
+  ]
+}
