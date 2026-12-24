@@ -8,7 +8,7 @@
     "Mikhail Matveev",
     "Ken Silverman"
   ],
-  "psram": "optional",
+  "psram": "required",
   "audio": [
     "I2S",
     "PWM"
